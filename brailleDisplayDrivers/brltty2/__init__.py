@@ -11,7 +11,6 @@ This is just a bit boosted old NVDA brltty driver.
 
 import os
 import braille
-import brailleInput
 import wx
 import inputCore
 import nvwave
@@ -21,11 +20,19 @@ from logHandler import log
 from time import sleep
 from typing import List
 
+try:
+    from braille.display.driver  import BrailleDisplayDriver as _BrailleDisplayDriver
+    from braille.display.gesture import BrailleDisplayGesture as _BrailleDisplayGesture
+    from braille.input.gesture   import BrailleInputGesture as _BrailleInputGesture
+except:
+    from braille import BrailleDisplayDriver as _BrailleDisplayDriver, BrailleDisplayGesture as _BrailleDisplayGesture
+    from brailleInput import BrailleInputGesture as _BrailleInputGesture
+
 MyPath = os.path.dirname(os.path.abspath(__file__))
 SOUND_CONNECTED    = os.path.join(MyPath, "sounds", "BDConnected.wav")
 SOUND_DISCONNECTED = os.path.join(MyPath, "sounds", "BDDisconnected.wav")
 
-class BrailleDisplayDriver(braille.BrailleDisplayDriver):
+class BrailleDisplayDriver (_BrailleDisplayDriver):
 	"""
 	brltty braille display driver.
 	"""
@@ -154,7 +161,7 @@ class BrailleDisplayDriver(braille.BrailleDisplayDriver):
 		}
 	})
 
-class InputGesture(braille.BrailleDisplayGesture, brailleInput.BrailleInputGesture):
+class InputGesture(_BrailleDisplayGesture, _BrailleInputGesture):
 	source = BrailleDisplayDriver.name
 
 	def __init__ (self, model, command, argument):
@@ -162,4 +169,5 @@ class InputGesture(braille.BrailleDisplayGesture, brailleInput.BrailleInputGestu
 		self.model = model
 		self.id = command.lower()
 		if command == "ROUTE":
-			self.routingIndex = argument
+			setattr(self, "cellIndexes", [argument, argument]) if hasattr(self, "_set_routingIndex") else setattr(self, "routingIndex", argument)
+
